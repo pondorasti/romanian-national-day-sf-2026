@@ -23,3 +23,9 @@ python pipeline/cluster.py .   # groups faces into people → data/index.json
 
 Names go in `data/names.json`, keyed by face ids so they survive re-clustering.
 `detect.py` needs `data/manifest.json` and `cluster.py` needs `data/embeddings.npy`; neither is committed.
+
+## Deploy
+
+```sh
+(cd web && pnpm build) && wrangler deploy   # → romanian-national-day-sf-2026.alexandru.so
+```

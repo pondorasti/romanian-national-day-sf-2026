@@ -1,0 +1,9 @@
+{
+  "name": "alexandru-romanian-national-day-sf-2026",
+  "compatibility_date": "2026-12-07",
+  // Static site only: the built app (index.html, assets/) and the photo data next to it.
+  // .assetsignore keeps source, tooling and local-only data out of the upload.
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "romanian-national-day-sf-2026.alexandru.so", "custom_domain": true }],
+  "workers_dev": false
+}

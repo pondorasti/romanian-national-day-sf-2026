@@ -1,0 +1,16 @@
+.git
+.gitignore
+.assetsignore
+.wrangler
+.DS_Store
+node_modules
+wrangler.jsonc
+README.md
+LICENSE
+web
+pipeline
+data/embeddings.npy
+data/manifest.json
+data/faces.json
+data/processed.json
+data/names.json
