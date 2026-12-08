@@ -26,6 +26,8 @@ Names go in `data/names.json`, keyed by face ids so they survive re-clustering.
 
 ## Deploy
 
+Pushes to `main` deploy to romanian-national-day-sf-2026.alexandru.so via Workers Builds. To deploy by hand:
+
 ```sh
-(cd web && pnpm build) && wrangler deploy   # → romanian-national-day-sf-2026.alexandru.so
+(cd web && pnpm build) && wrangler deploy
 ```
