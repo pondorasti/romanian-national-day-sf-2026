@@ -4,10 +4,12 @@ A face-index gallery for the 26.11.30 Romanian National Day SF event: 2,591 phot
 ("Step and Repeat", "Flag-Raising Ceremony", "National Day Celebration"), with every face detected and grouped
 into people locally, and a web app to browse photos by person.
 
-**Photos are not included.** They are © Cristian Coldea ([coldeaphotos.com](https://coldeaphotos.com)) and
-are not covered by this repo's license. The MIT license covers the code only. This repo holds the web app,
-the face pipeline and the generated index (`data/index.json`, `data/names.json`). To run it you need the
-photos locally in `images/`, then the pipeline generates `thumbs/` and `faces/`.
+**Photo copyright.** The photos in `images/` (and the `thumbs/` and `faces/` derived from them) are
+© Cristian Coldea ([coldeaphotos.com](https://coldeaphotos.com)). They are **not** covered by this repo's MIT
+license, which applies to the code only.
+
+The repo is about 3.5 GB because it includes every photo. `data/embeddings.npy` (face vectors) and
+`data/manifest.json` (source download links) stay local and are not committed.
 
 ## View it
 
