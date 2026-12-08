@@ -19,6 +19,7 @@ pnpm build   # writes ../index.html and ../assets/
 ```sh
 python pipeline/detect.py .    # faces, crops and thumbnails for new photos
 python pipeline/cluster.py .   # groups faces into people → data/index.json
+python pipeline/og.py .        # link-preview images → og.jpg, og/people/<id>.jpg
 ```
 
 Names go in `data/names.json`, keyed by face ids so they survive re-clustering.

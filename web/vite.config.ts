@@ -35,12 +35,11 @@ export default defineConfig({
           folders: { id: string; name: string }[];
           photos: { id: string; w: number; h: number; folder: string }[];
           faces: { id: string; photo: string; box: number[]; person: string | null }[];
-          people: { id: string; name: string; named?: boolean; cover: string; photos: string[] }[];
+          people: { id: string; name: string; named?: boolean; photos: string[] }[];
         };
         const index: Index = JSON.parse(readFileSync(new URL("../data/index.json", import.meta.url), "utf8"));
         const folderIdx = new Map(index.folders.map((f, i) => [f.id, i]));
         const named = new Map(index.people.filter(p => p.named).map(p => [p.id, p.name]));
-        const photoOfFace = new Map(index.faces.map(f => [f.id, f.photo]));
         const namesIn = new Map<string, { x: number; name: string }[]>();
         for (const f of index.faces) {
           const name = f.person && named.get(f.person);
@@ -54,9 +53,8 @@ export default defineConfig({
           // id -> [folder, width, height, named people left to right]
           photos: Object.fromEntries(photos.map(p => [p.id, [folderIdx.get(p.folder), p.w, p.h,
             (namesIn.get(p.id) ?? []).sort((a, b) => a.x - b.x).map(n => n.name)]])),
-          // id -> [name or null, photo count, photo with their best face]
-          people: Object.fromEntries(index.people.map(p => [p.id, [p.named ? p.name : null, p.photos.length,
-            photoOfFace.get(p.cover) ?? p.photos[0]]])),
+          // id -> [name or null, photo count]; their preview image is og/people/<id>.jpg
+          people: Object.fromEntries(index.people.map(p => [p.id, [p.named ? p.name : null, p.photos.length]])),
         };
         const out = new URL("../worker/seo-data.json", import.meta.url);
         mkdirSync(new URL(".", out), { recursive: true });

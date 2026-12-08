@@ -28,7 +28,7 @@ declare class HTMLRewriter {
 
 // ----- Data written by `pnpm build` (web/vite.config.ts, "worker-seo-data")
 type PhotoRow = [folder: number, w: number, h: number, names: string[]];
-type PersonRow = [name: string | null, photoCount: number, coverPhoto: string];
+type PersonRow = [name: string | null, photoCount: number];
 const D = data as unknown as { folders: string[]; photos: Record<string, PhotoRow>; people: Record<string, PersonRow> };
 const photoCount = Object.keys(D.photos).length;
 const peopleCount = Object.keys(D.people).length;
@@ -109,13 +109,14 @@ function pageFor(path: string, origin: string): Page | null {
       if (!D.photos[m[2]]) return null;
       return photoPage(m[2], origin);
     }
-    const [name, count, cover] = person;
+    const [name, count] = person;
     const meta = personMeta(name, count);
     return {
       status: 200, ...meta, canonical: path,
       // faces are grouped automatically; only people who were given a name are searchable
       index: name !== null,
-      image: preview(cover, `${name ?? "A guest"} at ${EVENT.title}`),
+      // drawn by pipeline/og.py: their name beside a grid of their photos
+      image: { ...SHARE_IMAGE, path: `/og/people/${m[1]}.jpg`, alt: `${name ?? "A guest"} at ${EVENT.title}` },
     };
   }
   return null;
