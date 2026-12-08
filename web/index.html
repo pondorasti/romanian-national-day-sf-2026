@@ -4,14 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Romanian National Day SF · Face Index</title>
-    <script>
-      // Apply the saved theme before first paint so the page never flashes the wrong scheme.
-      try {
-        const t = JSON.parse(localStorage.getItem("rnd-sf-face-prefs-v1") || "{}").theme;
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-      } catch {}
-    </script>
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!--
+      Defaults for the home page. In production the Worker (worker/index.ts) rewrites the
+      title and description for each page and adds canonical, Open Graph and Twitter tags.
+    -->
+    <title>Romanian National Day SF 2026</title>
+    <meta name="description" content="Photos from Romanian National Day in San Francisco on November 30, 2026. Every face is grouped, so you can find all the photos you're in." />
   </head>
   <body>
     <div id="root"></div>

@@ -31,3 +31,5 @@ Pushes to `main` deploy to romanian-national-day-sf-2026.alexandru.so via Worker
 ```sh
 (cd web && pnpm build) && wrangler deploy
 ```
+
+Photos, thumbnails and the app are served as static files. Page requests go through a small Worker ([worker/index.ts](worker/index.ts)) that writes each page's title, description, link-preview tags and structured data into the HTML, returns real 404s, and serves `/robots.txt` and `/sitemap.xml`. It reads `worker/seo-data.json`, which `pnpm build` generates from `data/index.json`, so build before deploying.

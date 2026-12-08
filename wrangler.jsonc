@@ -1,9 +1,19 @@
 {
   "name": "alexandru-romanian-national-day-sf-2026",
   "compatibility_date": "2026-12-07",
-  // Static site only: the built app (index.html, assets/) and the photo data next to it.
-  // .assetsignore keeps source, tooling and local-only data out of the upload.
-  "assets": { "directory": "." },
+  // Pages go through a small Worker that writes each page's title, description and link-preview
+  // tags into the app's HTML, answers unknown pages with a 404, and serves robots.txt and
+  // sitemap.xml (worker/index.ts). Everything else is served as static files: the built app
+  // (index.html, assets/) and the photo data next to it. .assetsignore keeps source, tooling and
+  // local-only data out of the upload.
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // "/" is index.html on disk, so it needs the Worker first; other page paths aren't files and
+    // reach the Worker on their own, while photos and assets never do.
+    "run_worker_first": ["/"]
+  },
   "routes": [{ "pattern": "romanian-national-day-sf-2026.alexandru.so", "custom_domain": true }],
   "workers_dev": false
 }

@@ -1,35 +1,33 @@
 import { useModel } from "../data";
-import { useSelectPerson } from "./PeopleStrip";
+import { nameOf } from "./people";
+import { PersonLink } from "./links";
 
 interface Props {
   photoId: string;
-  highlight: string[];
-  /** lightbox: boxes are clickable and always labelled */
-  interactive?: boolean;
+  highlight?: string;
+  /** draw every face; otherwise only the hovered one */
+  visible: boolean;
   hoverFace?: string | null;
 }
 
-export function FaceBoxes({ photoId, highlight, interactive, hoverFace }: Props) {
+/** Face outlines over a photo in the viewer. A recognized face links to that person's photos. */
+export function FaceBoxes({ photoId, highlight, visible, hoverFace }: Props) {
   const m = useModel();
-  const select = useSelectPerson();
-  const faces = m.facesByPhoto.get(photoId) ?? [];
+  const faces = (m.facesByPhoto.get(photoId) ?? []).filter(f => visible || f.id === hoverFace);
   return (
-    <div className="boxes" data-interactive={interactive || undefined}>
+    <div className="boxes">
       {faces.map(f => {
         const p = f.person ? m.personById.get(f.person) : undefined;
-        const hl = !!p && highlight.includes(p.id);
         const [x, y, w, h] = f.box;
         const style = { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` };
-        const cls = ["box", p && "known", hl && "hl", highlight.length && !hl && "dim", hoverFace === f.id && "hover"]
-          .filter(Boolean).join(" ");
-        const label = p && (interactive || hl) ? <label>{p.name}</label> : null;
-        return interactive && p ? (
-          <button key={f.id} type="button" className={cls} style={style} title={p.name}
-            aria-label={`Show all photos of ${p.name}`} onClick={e => select(p.id, e.shiftKey || e.metaKey)}>
-            {label}
-          </button>
+        const cls = ["box", p && "known", p?.id === highlight && "hl", hoverFace === f.id && "hover"].filter(Boolean).join(" ");
+        const name = p && nameOf(p);
+        return p ? (
+          <PersonLink key={f.id} personId={p.id} className={cls} style={style} aria-label={name ? `Photos of ${name}` : "Photos of this guest"}>
+            {name && <span className="box-label">{name}</span>}
+          </PersonLink>
         ) : (
-          <div key={f.id} className={cls} style={style}>{label}</div>
+          <div key={f.id} className={cls} style={style} />
         );
       })}
     </div>

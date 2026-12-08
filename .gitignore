@@ -9,6 +9,7 @@
 # Build output (`pnpm build` writes these next to the data)
 /index.html
 /assets/
+/worker/seo-data.json
 
 # Dependencies / tooling
 node_modules/

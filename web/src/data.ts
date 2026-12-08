@@ -1,6 +1,5 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Store, useStore } from "@tanstack/react-store";
-import { useMemo } from "react";
 
 // ---------- Raw index written by pipeline/cluster.py ----------
 export type Box = [x: number, y: number, w: number, h: number]; // fractions of the photo
@@ -17,127 +16,99 @@ export interface GalleryIndex {
   people: RawPerson[];
 }
 
-export const indexQuery = queryOptions({
-  queryKey: ["gallery-index"],
-  queryFn: async (): Promise<GalleryIndex> => {
-    const res = await fetch("data/index.json");
-    if (!res.ok) throw new Error(`Could not load data/index.json (${res.status})`);
-    return res.json();
-  },
-  staleTime: Infinity,
-});
-
-// ---------- User corrections, kept in localStorage ----------
-export interface Overrides {
-  names: Record<string, string>; // personId -> name
-  removed: Record<string, true>; // faceId -> not this person
-}
-export type Theme = "system" | "light" | "dark";
-interface Prefs { showFaces: boolean; theme: Theme }
-
-const OV_KEY = "rnd-sf-face-overrides-v1";
-// index.html reads this key before first paint to apply the saved theme
-const PREFS_KEY = "rnd-sf-face-prefs-v1";
-const load = <T,>(key: string, fallback: T): T => {
-  try { return { ...fallback, ...JSON.parse(localStorage.getItem(key) ?? "{}") }; } catch { return fallback; }
-};
-
-export const overridesStore = new Store<Overrides>(load(OV_KEY, { names: {}, removed: {} }));
-export const prefsStore = new Store<Prefs>(load<Prefs>(PREFS_KEY, { showFaces: true, theme: "system" }));
-overridesStore.subscribe(() => localStorage.setItem(OV_KEY, JSON.stringify(overridesStore.state)));
-prefsStore.subscribe(() => localStorage.setItem(PREFS_KEY, JSON.stringify(prefsStore.state)));
-
-export const actions = {
-  rename(personId: string, name: string) {
-    overridesStore.setState(s => {
-      const names = { ...s.names };
-      if (name.trim()) names[personId] = name.trim(); else delete names[personId];
-      return { ...s, names };
-    });
-  },
-  removeFace(faceId: string) {
-    overridesStore.setState(s => ({ ...s, removed: { ...s.removed, [faceId]: true } }));
-  },
-  toggleFaces(value?: boolean) {
-    prefsStore.setState(s => ({ ...s, showFaces: value ?? !s.showFaces }));
-  },
-  setTheme(theme: Theme) {
-    prefsStore.setState(s => ({ ...s, theme }));
-  },
-};
-
-export const useShowFaces = () => useStore(prefsStore, s => s.showFaces);
-export const useTheme = () => useStore(prefsStore, s => s.theme);
-
-// ---------- Derived model: raw index + user corrections ----------
-export interface Face extends Omit<RawFace, "person"> { person: string | null }
+// ---------- Model: the index with lookups, built once when it loads ----------
+export type Face = RawFace;
 export interface Person { id: string; name: string; named: boolean; cover: string; faces: Face[]; photos: string[] }
 export interface Model {
-  index: GalleryIndex;
+  folders: Folder[];
+  /** every photo, in folder order */
   photos: RawPhoto[];
   photoById: Map<string, RawPhoto>;
   facesByPhoto: Map<string, Face[]>;
-  faceById: Map<string, Face>;
+  /** named people first, then by how many photos they're in */
   people: Person[];
   personById: Map<string, Person>;
 }
 
-function buildModel(index: GalleryIndex, ov: Overrides): Model {
-  const faceById = new Map<string, Face>();
+function buildModel(index: GalleryIndex): Model {
+  const faceById = new Map(index.faces.map(f => [f.id, f]));
   const facesByPhoto = new Map<string, Face[]>();
-  const byPerson = new Map<string, Face[]>();
-  for (const f of index.faces) {
-    const person = ov.removed[f.id] ? null : f.person;
-    const face: Face = { ...f, person };
-    faceById.set(f.id, face);
-    (facesByPhoto.get(f.photo) ?? facesByPhoto.set(f.photo, []).get(f.photo)!).push(face);
-    if (person) (byPerson.get(person) ?? byPerson.set(person, []).get(person)!).push(face);
-  }
-  // keep the pipeline's order: most typical face of a person first
-  const rank = new Map<string, number>();
-  index.people.forEach(p => p.faces.forEach((f, i) => rank.set(f, i)));
+  for (const f of index.faces) (facesByPhoto.get(f.photo) ?? facesByPhoto.set(f.photo, []).get(f.photo)!).push(f);
 
   const people: Person[] = index.people
-    .filter(p => byPerson.has(p.id))
-    .map(p => {
-      const faces = byPerson.get(p.id)!.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
-      return {
-        id: p.id,
-        name: ov.names[p.id] ?? p.name,
-        named: p.id in ov.names || !!p.named,
-        cover: faceById.get(p.cover)?.person === p.id ? p.cover : faces[0].id,
-        faces,
-        photos: [...new Set(faces.map(f => f.photo))],
-      };
-    })
+    .map(p => ({
+      id: p.id,
+      name: p.name,
+      named: !!p.named,
+      cover: p.cover,
+      // the pipeline lists a person's most typical face first
+      faces: p.faces.map(id => faceById.get(id)!),
+      photos: p.photos,
+    }))
     .sort((a, b) => Number(b.named) - Number(a.named) || b.photos.length - a.photos.length);
 
+  const order = new Map(index.folders.map((f, i) => [f.id, i]));
+  const photos = [...index.photos].sort((a, b) => order.get(a.folder)! - order.get(b.folder)!);
+
   return {
-    index,
-    photos: index.photos,
-    photoById: new Map(index.photos.map(p => [p.id, p])),
+    folders: index.folders,
+    photos,
+    photoById: new Map(photos.map(p => [p.id, p])),
     facesByPhoto,
-    faceById,
     people,
     personById: new Map(people.map(p => [p.id, p])),
   };
 }
 
-export function useModel(): Model {
-  const { data } = useSuspenseQuery(indexQuery);
-  const ov = useStore(overridesStore, s => s);
-  return useMemo(() => buildModel(data, ov), [data, ov]);
+export const modelQuery = queryOptions({
+  queryKey: ["gallery-index"],
+  queryFn: async (): Promise<Model> => {
+    const res = await fetch("/data/index.json");
+    if (!res.ok) throw new Error(`Could not load the photo index (${res.status})`);
+    return buildModel(await res.json());
+  },
+  staleTime: Infinity,
+});
+
+export const useModel = () => useSuspenseQuery(modelQuery).data;
+
+/** Photos of a person, or every photo, in folder order. */
+export function photosOf(m: Model, personId?: string) {
+  if (!personId) return m.photos;
+  const ids = new Set(m.personById.get(personId)?.photos);
+  return m.photos.filter(p => ids.has(p.id));
 }
 
-/** Photos containing every selected person, optionally limited to one folder, in folder order. */
-export function selectPhotos(m: Model, people: string[], folder?: string) {
-  const sets = people.map(id => new Set(m.personById.get(id)?.photos ?? []));
-  const withPeople = m.photos.filter(p => sets.every(s => s.has(p.id)));
-  const order = new Map(m.index.folders.map((f, i) => [f.id, i]));
-  const inFolder = folder ? withPeople.filter(p => p.folder === folder) : withPeople;
-  return { withPeople, list: [...inFolder].sort((a, b) => order.get(a.folder)! - order.get(b.folder)!) };
+/** People recognized in a photo, left to right, once each. */
+export function peopleIn(m: Model, photoId: string) {
+  const seen = new Set<string>();
+  const out: { face: string; person: Person }[] = [];
+  for (const f of [...(m.facesByPhoto.get(photoId) ?? [])].sort((a, b) => a.box[0] - b.box[0])) {
+    const p = f.person ? m.personById.get(f.person) : undefined;
+    if (p && !seen.has(p.id)) { seen.add(p.id); out.push({ face: f.id, person: p }); }
+  }
+  return out;
 }
 
-export const faceSrc = (faceId: string) => `faces/${faceId}.jpg`;
-export const thumbSrc = (photoId: string) => `thumbs/${photoId}.jpg`;
-export const imageSrc = (photoId: string) => `images/${photoId}.jpg`;
+/** What the page and the alt text say about a photo: its part of the day and who's named in it. */
+export function describePhoto(m: Model, photoId: string) {
+  const photo = m.photoById.get(photoId)!;
+  return {
+    folder: m.folders.find(f => f.id === photo.folder)?.name ?? "",
+    names: peopleIn(m, photoId).filter(x => x.person.named).map(x => x.person.name),
+  };
+}
+
+// ---------- Viewer preference, kept in localStorage ----------
+const PREFS_KEY = "rnd-sf-face-prefs-v3";
+const prefs = (() => {
+  try { return { showFaces: true, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") }; } catch { return { showFaces: true }; }
+})() as { showFaces: boolean };
+export const prefsStore = new Store(prefs);
+prefsStore.subscribe(() => localStorage.setItem(PREFS_KEY, JSON.stringify(prefsStore.state)));
+export const toggleFaces = () => prefsStore.setState(s => ({ ...s, showFaces: !s.showFaces }));
+export const useShowFaces = () => useStore(prefsStore, s => s.showFaces);
+
+export const faceSrc = (faceId: string) => `/faces/${faceId}.jpg`;
+export const thumbSrc = (photoId: string) => `/thumbs/${photoId}.jpg`;
+export const imageSrc = (photoId: string) => `/images/${photoId}.jpg`;

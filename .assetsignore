@@ -14,3 +14,4 @@ data/manifest.json
 data/faces.json
 data/processed.json
 data/names.json
+worker
