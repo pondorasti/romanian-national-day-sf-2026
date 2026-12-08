@@ -1,0 +1,22 @@
+# Photos are Cristian Coldea's work and are not part of this repo (and are ~3.5 GB).
+/images/
+/thumbs/
+/faces/
+
+# Pipeline intermediates that stay local:
+# - embeddings: biometric face vectors of everyone at the event (also 25 MB)
+# - manifest: direct download links to the photographer's files, including a password-protected folder
+/data/embeddings.npy
+/data/manifest.json
+/data/faces.json
+/data/processed.json
+
+# Build output (`pnpm build` writes these next to the data)
+/index.html
+/assets/
+
+# Dependencies / tooling
+node_modules/
+.DS_Store
+*.log
+.env*
